@@ -377,7 +377,7 @@ kbd { font: 500 0.75rem var(--sans); border: 1px solid var(--line); border-botto
 
 <aside class="drawer" id="drawer-committee" aria-label="Committee" aria-hidden="true">
   <div class="drawer-head"><h3>Committee</h3><button class="close" data-close aria-label="Close"><svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
-  <p class="help">Pick the committee you’re chairing. Its delegations fill the suggestions when you add speakers.</p>
+  <p class="help">Pick the committee you’re chairing.</p>
   <div class="picker-list" id="picker-now"></div>
   <details>
     <summary>Committees from past conferences</summary>
@@ -387,12 +387,6 @@ kbd { font: 500 0.75rem var(--sans); border: 1px solid var(--line); border-botto
     <label class="label" for="custom-committee-input">Or type a committee name</label>
     <div class="row"><input class="field" id="custom-committee-input" placeholder="e.g. Joint Crisis Cabinet"><button class="btn btn-quiet" type="submit">Use</button></div>
   </form>
-  <div class="section">
-    <label class="label" for="roster">Delegations in <span id="roster-name">this committee</span></label>
-    <p class="help">One per line. These are suggestions for the speakers’ lists. Saved in this browser.</p>
-    <textarea class="field" id="roster" style="min-height:14rem"></textarea>
-    <div class="row"><button class="btn btn-sm" id="roster-save">Save delegations</button><span class="count-note" id="roster-count"></span></div>
-  </div>
 </aside>
 
 <aside class="drawer" id="drawer-notes" aria-label="Notes" aria-hidden="true">
@@ -730,16 +724,10 @@ kbd { font: 500 0.75rem var(--sans); border: 1px solid var(--line); border-botto
 
   /* Committee */
   function drawPicker() {
-    const card = (name, sub) => `<button class="pick" data-name="${esc(name)}" aria-current="${name === S.committee}"><b>${esc(name)}</b><small>${sub}</small></button>`;
-    $("#picker-now").innerHTML = THIS_YEAR.map(c => {
-      const n = (S.rosters[c.name] || (c.from ? ROSTER_2022[c.from] : [])).length;
-      return card(c.name, S.rosters[c.name] ? `${n} delegations` : c.from ? `${n} from 2022 list` : "No delegations yet");
-    }).join("");
-    $("#picker-past").innerHTML = PAST.map(k => card(k, `${(S.rosters[k] || ROSTER_2022[k]).length} delegations`)).join("");
+    const card = (name, sub) => `<button class="pick" data-name="${esc(name)}" aria-current="${name === S.committee}"><b>${esc(name)}</b>${sub ? `<small>${sub}</small>` : ""}</button>`;
+    $("#picker-now").innerHTML = THIS_YEAR.map(c => card(c.name, "")).join("");
+    $("#picker-past").innerHTML = PAST.map(k => card(k, "")).join("");
     $$(".pick").forEach(b => b.onclick = () => chooseCommittee(b.dataset.name));
-    $("#roster-name").textContent = S.committee || "this committee";
-    const r = rosterFor(S.committee); $("#roster").value = r.join("\n");
-    $("#roster-count").textContent = S.committee ? r.length + " delegations" : "";
   }
   function chooseCommittee(name) {
     S.committee = name; save();
@@ -748,11 +736,6 @@ kbd { font: 500 0.75rem var(--sans); border: 1px solid var(--line); border-botto
   }
   $("#committee-name").onclick = () => { drawPicker(); showDrawer("#drawer-committee"); };
   $("#custom-committee").onsubmit = e => { e.preventDefault(); const v = $("#custom-committee-input").value.trim(); if (v) { chooseCommittee(v); $("#custom-committee-input").value = ""; } };
-  $("#roster-save").onclick = () => {
-    if (!S.committee) { toast("Choose a committee first"); return; }
-    S.rosters[S.committee] = $("#roster").value.split(/\n/).map(s => s.trim()).filter(Boolean); save();
-    drawPicker(); if (speakerPanel) speakerPanel._refreshRoster(); toast("Delegations saved");
-  };
 
   /* Notes */
   function drawNotes() {
